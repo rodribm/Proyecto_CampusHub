@@ -11,35 +11,55 @@ import lombok.Setter;
  * fecha de inscripción y una restricción única que impide duplicados.
  */
 
+// Anotación @Entity: Marca la clase como entidad persistente JPA.
 @Entity
+// Anotación @Table: Configura la tabla y sus restricciones o índices.
 @Table(
-    name = "inscripcion",
-    uniqueConstraints =
+        name = "inscripcion",
+        uniqueConstraints =
+                // Anotación @UniqueConstraint: Impone unicidad en columnas seleccionadas.
         @UniqueConstraint(
-            name = "uk_inscripcion_actividad_estudiante",
-            columnNames = {"actividad_id", "estudiante_id"}),
-    indexes = {
-      @Index(name = "idx_inscripcion_estudiante", columnList = "estudiante_id"),
-      @Index(name = "idx_inscripcion_actividad", columnList = "actividad_id")
-    })
+                name = "uk_inscripcion_actividad_estudiante",
+                columnNames = {"actividad_id", "estudiante_id"}),
+        indexes = {
+                // Anotación @Index: Declara un índice que acelera consultas.
+                @Index(name = "idx_inscripcion_estudiante", columnList = "estudiante_id"),
+                // Anotación @Index: Declara un índice que acelera consultas.
+                @Index(name = "idx_inscripcion_actividad", columnList = "actividad_id")
+        })
+// Anotación @Getter: Lombok genera los getters.
 @Getter
+// Anotación @Setter: Lombok genera los setters.
 @Setter
+// Anotación @NoArgsConstructor: Lombok genera constructor vacío requerido por JPA.
 @NoArgsConstructor
+// Entidad de unión actividad-estudiante que conserva fecha de inscripción.
 public class Inscripcion {
-  @Id
-  @GeneratedValue(strategy = GenerationType.IDENTITY)
-  private Long id;
+    // Anotación @Id: Marca la clave primaria persistente.
+    @Id
+    // Anotación @GeneratedValue: Define cómo se genera el identificador.
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    // Campo id: Identificador generado que sirve de clave primaria.
+    private Long id;
 
-  @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "actividad_id", nullable = false)
-  private Actividad actividad;
+    // Anotación @ManyToOne: Define una relación donde muchas filas apuntan a una entidad.
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    // Anotación @JoinColumn: Indica la columna de clave foránea.
+    @JoinColumn(name = "actividad_id", nullable = false)
+    // Campo actividad: Referencia a la actividad asociada a este dato.
+    private Actividad actividad;
 
-  @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "estudiante_id", nullable = false)
-  private Estudiante estudiante;
+    // Anotación @ManyToOne: Define una relación donde muchas filas apuntan a una entidad.
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    // Anotación @JoinColumn: Indica la columna de clave foránea.
+    @JoinColumn(name = "estudiante_id", nullable = false)
+    // Campo estudiante: Referencia al estudiante asociado a este dato.
+    private Estudiante estudiante;
 
-  @Column(name = "fecha_inscripcion", nullable = false)
-  private LocalDateTime fechaInscripcion;
+    // Anotación @Column: Configura la columna y sus restricciones.
+    @Column(name = "fecha_inscripcion", nullable = false)
+    // Campo fechaInscripcion: Momento en que se registró la inscripción.
+    private LocalDateTime fechaInscripcion;
 }
 
 // Prevención de duplicados (RF04): Hemos añadido una restricción UNIQUE multicomlumna

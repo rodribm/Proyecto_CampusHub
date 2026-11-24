@@ -17,230 +17,256 @@ import org.springframework.transaction.annotation.Transactional;
  * verifica referencias, delega persistencia en repositorios y convierte entidades en respuestas.
  */
 
+// Anotación @Service: Registra la clase como servicio de aplicación.
 @Service
+// Casos de uso de departamentos, docentes, grupos, estudiantes y contactos.
 public class PersonasService {
-  private final DepartamentoRepository departamentos;
-  private final DocenteRepository docentes;
-  private final GrupoRepository grupos;
-  private final EstudianteRepository estudiantes;
-  private final ContactoEstudianteRepository contactos;
+    // Campo departamentos: Repositorio de departamentos.
+    private final DepartamentoRepository departamentos;
+    // Campo docentes: Repositorio de docentes.
+    private final DocenteRepository docentes;
+    // Campo grupos: Repositorio de grupos.
+    private final GrupoRepository grupos;
+    // Campo estudiantes: Repositorio de estudiantes.
+    private final EstudianteRepository estudiantes;
+    // Campo contactos: Repositorio de fichas de contacto.
+    private final ContactoEstudianteRepository contactos;
 
-  public PersonasService(
-      DepartamentoRepository departamentos,
-      DocenteRepository docentes,
-      GrupoRepository grupos,
-      EstudianteRepository estudiantes,
-      ContactoEstudianteRepository contactos) {
-    this.departamentos = departamentos;
-    this.docentes = docentes;
-    this.grupos = grupos;
-    this.estudiantes = estudiantes;
-    this.contactos = contactos;
-  }
-
-  /** copia este patrón (validar -> comprobar 404/409 -> guardar -> mapper). */
-  @Transactional
-  public DepartamentoResponse crearDepartamento(CreateDepartamentoRequest r) {
-    String nombre = Parseo.texto(r == null ? null : r.nombre(), "nombre"); // 400 si falta
-    validarLongitud(nombre, 100, "nombre");
-    if (departamentos.existsByNombre(nombre)) { // mensaje claro (409)...
-      throw new BusinessConflictException("Ya existe un departamento con ese nombre");
+    // Constructor: recibe e inicializa las dependencias o valores iniciales de esta clase.
+    public PersonasService(
+            DepartamentoRepository departamentos,
+            DocenteRepository docentes,
+            GrupoRepository grupos,
+            EstudianteRepository estudiantes,
+            ContactoEstudianteRepository contactos) {
+        this.departamentos = departamentos;
+        this.docentes = docentes;
+        this.grupos = grupos;
+        this.estudiantes = estudiantes;
+        this.contactos = contactos;
     }
-    Departamento d = new Departamento();
-    d.setNombre(nombre);
-    // ...pero la protección REAL es el UNIQUE de la columna (carreras entre dos peticiones).
-    return PersonasMapper.toResponse(departamentos.save(d));
-  }
 
-  /** Lo usan B y C (responsable de una actividad). Ya está hecho. */
-  @Transactional(readOnly = true)
-  public DocenteResponse obtenerDocente(Long id) {
-    return docentes
-        .findById(id)
-        .map(PersonasMapper::toResponse)
-        .orElseThrow(() -> new ResourceNotFoundException("Docente " + id + " no existe"));
-  }
-
-  @Transactional
-  public DocenteResponse crearDocente(CreateDocenteRequest r) {
-
-    // Validar nombre, apellidos, email (Parseo.texto) -> 400
-    // departamentos.findById(r.departamentoId()) -> 404 si no existe
-    // docentes.existsByEmail(email) -> 409
-    // Crear Docente, guardar y devolver PersonasMapper.toResponse(...)
-    if (r == null || r.departamentoId() == null) {
-      throw new InvalidInputException("departamentoId es obligatorio");
+    /** copia este patrón (validar -> comprobar 404/409 -> guardar -> mapper). */
+    // Anotación @Transactional: Delimita el método dentro de una transacción.
+    @Transactional
+    // Valida la entrada, persiste el recurso y construye su DTO.
+    public DepartamentoResponse crearDepartamento(CreateDepartamentoRequest r) {
+        String nombre = Parseo.texto(r == null ? null : r.nombre(), "nombre"); // 400 si falta
+        validarLongitud(nombre, 100, "nombre");
+        if (departamentos.existsByNombre(nombre)) { // mensaje claro (409)...
+            throw new BusinessConflictException("Ya existe un departamento con ese nombre");
+        }
+        Departamento d = new Departamento();
+        d.setNombre(nombre);
+        // ...pero la protección REAL es el UNIQUE de la columna (carreras entre dos peticiones).
+        return PersonasMapper.toResponse(departamentos.save(d));
     }
-    String nombre = Parseo.texto(r.nombre(), "nombre");
-    String apellidos = Parseo.texto(r.apellidos(), "apellidos");
-    String email = validarEmail(r.email());
-    validarLongitud(nombre, 100, "nombre");
-    validarLongitud(apellidos, 100, "apellidos");
-    Departamento departamento =
-        departamentos
-            .findById(r.departamentoId())
-            .orElseThrow(
-                () ->
-                    new ResourceNotFoundException(
-                        "Departamento " + r.departamentoId() + " no existe"));
-    if (docentes.existsByEmail(email)) {
-      throw new BusinessConflictException("Ya existe un docente con ese correo");
-    }
-    Docente d = new Docente();
-    d.setNombre(nombre);
-    d.setApellidos(apellidos);
-    d.setEmail(email);
-    d.setDepartamento(departamento);
-    return PersonasMapper.toResponse(docentes.save(d));
-  }
 
-  @Transactional
-  public GrupoResponse crearGrupo(CreateGrupoRequest r) {
-
-    // Validar nombre y nivel -> 400
-    // docentes.findById(r.tutorDocenteId()) -> 404 si no existe
-    // Guardar y devolver el mapper
-    // El tutor debe existir antes de crear el grupo para no guardar referencias inválidas.
-    if (r == null || r.tutorDocenteId() == null) {
-      throw new InvalidInputException("tutorDocenteId es obligatorio");
+    /** Lo usan B y C (responsable de una actividad). Ya está hecho. */
+    // Anotación @Transactional: Delimita el método dentro de una transacción.
+    @Transactional(readOnly = true)
+    // Consulta un recurso o relación persistida y la transforma a respuesta.
+    public DocenteResponse obtenerDocente(Long id) {
+        return docentes
+                .findById(id)
+                .map(PersonasMapper::toResponse)
+                .orElseThrow(() -> new ResourceNotFoundException("Docente " + id + " no existe"));
     }
-    String nombre = Parseo.texto(r.nombre(), "nombre");
-    String nivel = Parseo.texto(r.nivel(), "nivel");
-    validarLongitud(nombre, 50, "nombre");
-    validarLongitud(nivel, 50, "nivel");
-    Docente tutor =
-        docentes
-            .findById(r.tutorDocenteId())
-            .orElseThrow(
-                () ->
-                    new ResourceNotFoundException("Docente " + r.tutorDocenteId() + " no existe"));
-    Grupo g = new Grupo();
-    g.setNombre(nombre);
-    g.setNivel(nivel);
-    g.setTutor(tutor);
-    return PersonasMapper.toResponse(grupos.save(g));
-  }
 
-  @Transactional
-  public EstudianteResponse crearEstudiante(CreateEstudianteRequest r) {
-    // Validar campos; fecha con Parseo.fecha(r.fechaNacimiento(), "fechaNacimiento")
-    // Fecha de nacimiento anterior a hoy -> 400 (y CHECK en la BD)
-    // grupos.findById(r.grupoId()) -> 404 si no existe
-    // estudiantes.existsByEmail(email) -> 409
-    // Guardar y devolver el mapper
+    // Anotación @Transactional: Delimita el método dentro de una transacción.
+    @Transactional
+    // Valida la entrada, persiste el recurso y construye su DTO.
+    public DocenteResponse crearDocente(CreateDocenteRequest r) {
 
-    // La fecha se valida aquí para dar un error legible; el trigger de PostgreSQL repite
-    // la regla en la base de datos para proteger también escrituras que no pasen por esta API.
-    if (r == null || r.grupoId() == null) {
-      throw new InvalidInputException("grupoId es obligatorio");
+        // Validar nombre, apellidos, email (Parseo.texto) -> 400
+        // departamentos.findById(r.departamentoId()) -> 404 si no existe
+        // docentes.existsByEmail(email) -> 409
+        // Crear Docente, guardar y devolver PersonasMapper.toResponse(...)
+        if (r == null || r.departamentoId() == null) {
+            throw new InvalidInputException("departamentoId es obligatorio");
+        }
+        String nombre = Parseo.texto(r.nombre(), "nombre");
+        String apellidos = Parseo.texto(r.apellidos(), "apellidos");
+        String email = validarEmail(r.email());
+        validarLongitud(nombre, 100, "nombre");
+        validarLongitud(apellidos, 100, "apellidos");
+        Departamento departamento =
+                departamentos
+                        .findById(r.departamentoId())
+                        .orElseThrow(
+                                () ->
+                                        new ResourceNotFoundException(
+                                                "Departamento " + r.departamentoId() + " no existe"));
+        if (docentes.existsByEmail(email)) {
+            throw new BusinessConflictException("Ya existe un docente con ese correo");
+        }
+        Docente d = new Docente();
+        d.setNombre(nombre);
+        d.setApellidos(apellidos);
+        d.setEmail(email);
+        d.setDepartamento(departamento);
+        return PersonasMapper.toResponse(docentes.save(d));
     }
-    String nombre = Parseo.texto(r.nombre(), "nombre");
-    String apellidos = Parseo.texto(r.apellidos(), "apellidos");
-    String email = validarEmail(r.email());
-    validarLongitud(nombre, 100, "nombre");
-    validarLongitud(apellidos, 150, "apellidos");
-    LocalDate nacimiento = Parseo.fecha(r.fechaNacimiento(), "fechaNacimiento");
-    if (!nacimiento.isBefore(LocalDate.now())) {
-      throw new InvalidInputException("fechaNacimiento debe ser anterior a hoy");
-    }
-    Grupo grupo =
-        grupos
-            .findById(r.grupoId())
-            .orElseThrow(
-                () -> new ResourceNotFoundException("Grupo " + r.grupoId() + " no existe"));
-    if (estudiantes.existsByEmail(email)) {
-      throw new BusinessConflictException("Ya existe un estudiante con ese correo");
-    }
-    Estudiante e = new Estudiante();
-    e.setNombre(nombre);
-    e.setApellidos(apellidos);
-    e.setEmail(email);
-    e.setFechaNacimiento(nacimiento);
-    e.setGrupo(grupo);
-    return PersonasMapper.toResponse(estudiantes.save(e));
-  }
 
-  @Transactional(readOnly = true)
-  public EstudianteResponse obtenerEstudiante(Long id) {
-   // Optional.map transforma el resultado; si no existe, se responde 404 mediante la excepción.
-    return estudiantes
-        .findById(id)
-        .map(PersonasMapper::toResponse)
-        .orElseThrow(() -> new ResourceNotFoundException("Estudiante " + id + " no existe"));
-  }
+    // Anotación @Transactional: Delimita el método dentro de una transacción.
+    @Transactional
+    // Valida la entrada, persiste el recurso y construye su DTO.
+    public GrupoResponse crearGrupo(CreateGrupoRequest r) {
 
-  // throw new PersistenciaPendienteException("obtenerEstudiante");
+        // Validar nombre y nivel -> 400
+        // docentes.findById(r.tutorDocenteId()) -> 404 si no existe
+        // Guardar y devolver el mapper
+        // El tutor debe existir antes de crear el grupo para no guardar referencias inválidas.
+        if (r == null || r.tutorDocenteId() == null) {
+            throw new InvalidInputException("tutorDocenteId es obligatorio");
+        }
+        String nombre = Parseo.texto(r.nombre(), "nombre");
+        String nivel = Parseo.texto(r.nivel(), "nivel");
+        validarLongitud(nombre, 50, "nombre");
+        validarLongitud(nivel, 50, "nivel");
+        Docente tutor =
+                docentes
+                        .findById(r.tutorDocenteId())
+                        .orElseThrow(
+                                () ->
+                                        new ResourceNotFoundException("Docente " + r.tutorDocenteId() + " no existe"));
+        Grupo g = new Grupo();
+        g.setNombre(nombre);
+        g.setNivel(nivel);
+        g.setTutor(tutor);
+        return PersonasMapper.toResponse(grupos.save(g));
+    }
 
-  @Transactional
-  public ContactoResponse guardarContacto(Long estudianteId, UpsertContactoRequest r) {
-    // estudiantes.findById(estudianteId) -> 404 si no existe
-    // contactos.findByEstudianteId(...) -> si existe se ACTUALIZA, si no se crea
-    // (upsert)
-    // Validar tutorLegal/telefono y Parseo.fechaOpcional(r.fechaAutorizacion(), ...)
-    // Guardar y devolver el mapper (nunca debe quedar una segunda ficha)
-    // throw new PersistenciaPendienteException("guardarContacto");
-    if (r == null) {
-      throw new InvalidInputException("Cuerpo obligatorio");
-    }
-    Estudiante estudiante =
-        estudiantes
-            .findById(estudianteId)
-            .orElseThrow(
-                () -> new ResourceNotFoundException("Estudiante " + estudianteId + " no existe"));
-    String tutor = Parseo.texto(r.tutorLegal(), "tutorLegal");
-    String telefono = Parseo.texto(r.telefono(), "telefono");
-    validarLongitud(tutor, 150, "tutorLegal");
-    validarLongitud(telefono, 20, "telefono");
-    if (r.autorizado() == null) {
-      throw new InvalidInputException("autorizado es obligatorio");
-    }
-    String email = r.email() == null || r.email().isBlank() ? null : validarEmail(r.email());
-    LocalDate fechaAutorizacion = Parseo.fechaOpcional(r.fechaAutorizacion(), "fechaAutorizacion");
-      // La restricción UNIQUE de estudiante_id es la garantía final de una sola ficha por alumno.
-    ContactoEstudiante c =
-        contactos
-            .findByEstudianteId(estudianteId)
-            .orElseGet(
-                () -> {
-                  ContactoEstudiante nuevo = new ContactoEstudiante();
-                  nuevo.setEstudiante(estudiante);
-                  return nuevo;
-                });
-    c.setTutorLegal(tutor);
-    c.setTelefono(telefono);
-    c.setEmail(email);
-    c.setAutorizado(r.autorizado());
-    c.setFechaAutorizacion(fechaAutorizacion);
-    return PersonasMapper.toResponse(contactos.save(c));
-  }
+    // Anotación @Transactional: Delimita el método dentro de una transacción.
+    @Transactional
+    // Valida la entrada, persiste el recurso y construye su DTO.
+    public EstudianteResponse crearEstudiante(CreateEstudianteRequest r) {
+        // Validar campos; fecha con Parseo.fecha(r.fechaNacimiento(), "fechaNacimiento")
+        // Fecha de nacimiento anterior a hoy -> 400 (y CHECK en la BD)
+        // grupos.findById(r.grupoId()) -> 404 si no existe
+        // estudiantes.existsByEmail(email) -> 409
+        // Guardar y devolver el mapper
 
-  @Transactional(readOnly = true)
-  public ContactoResponse contacto(Long estudianteId) {
-   // Se distinguen los dos casos de ausencia para devolver un mensaje 404 comprensible.
-    if (!estudiantes.existsById(estudianteId)) {
-      throw new ResourceNotFoundException("Estudiante " + estudianteId + " no existe");
+        // La fecha se valida aquí para dar un error legible; el trigger de PostgreSQL repite
+        // la regla en la base de datos para proteger también escrituras que no pasen por esta API.
+        if (r == null || r.grupoId() == null) {
+            throw new InvalidInputException("grupoId es obligatorio");
+        }
+        String nombre = Parseo.texto(r.nombre(), "nombre");
+        String apellidos = Parseo.texto(r.apellidos(), "apellidos");
+        String email = validarEmail(r.email());
+        validarLongitud(nombre, 100, "nombre");
+        validarLongitud(apellidos, 150, "apellidos");
+        LocalDate nacimiento = Parseo.fecha(r.fechaNacimiento(), "fechaNacimiento");
+        if (!nacimiento.isBefore(LocalDate.now())) {
+            throw new InvalidInputException("fechaNacimiento debe ser anterior a hoy");
+        }
+        Grupo grupo =
+                grupos
+                        .findById(r.grupoId())
+                        .orElseThrow(
+                                () -> new ResourceNotFoundException("Grupo " + r.grupoId() + " no existe"));
+        if (estudiantes.existsByEmail(email)) {
+            throw new BusinessConflictException("Ya existe un estudiante con ese correo");
+        }
+        Estudiante e = new Estudiante();
+        e.setNombre(nombre);
+        e.setApellidos(apellidos);
+        e.setEmail(email);
+        e.setFechaNacimiento(nacimiento);
+        e.setGrupo(grupo);
+        return PersonasMapper.toResponse(estudiantes.save(e));
     }
-    return contactos
-        .findByEstudianteId(estudianteId)
-        .map(PersonasMapper::toResponse)
-        .orElseThrow(
-            () ->
-                new ResourceNotFoundException("El estudiante " + estudianteId + " no tiene ficha"));
-  }
 
-  private void validarLongitud(String valor, int maximo, String campo) {
-    if (valor.length() > maximo) {
-      throw new InvalidInputException(campo + " no puede superar " + maximo + " caracteres");
+    // Anotación @Transactional: Delimita el método dentro de una transacción.
+    @Transactional(readOnly = true)
+    // Consulta un recurso o relación persistida y la transforma a respuesta.
+    public EstudianteResponse obtenerEstudiante(Long id) {
+        // Optional.map transforma el resultado; si no existe, se responde 404 mediante la excepción.
+        return estudiantes
+                .findById(id)
+                .map(PersonasMapper::toResponse)
+                .orElseThrow(() -> new ResourceNotFoundException("Estudiante " + id + " no existe"));
     }
-  }
 
-  private String validarEmail(String valor) {
-    String email = Parseo.texto(valor, "email");
-    validarLongitud(email, 254, "email");
-    int arroba = email.indexOf('@');
-    if (arroba <= 0 || arroba != email.lastIndexOf('@') || arroba == email.length() - 1) {
-      throw new InvalidInputException("email no es válido");
+    // throw new PersistenciaPendienteException("obtenerEstudiante");
+
+    // Anotación @Transactional: Delimita el método dentro de una transacción.
+    @Transactional
+    // Valida la entrada, persiste el recurso y construye su DTO.
+    public ContactoResponse guardarContacto(Long estudianteId, UpsertContactoRequest r) {
+        // estudiantes.findById(estudianteId) -> 404 si no existe
+        // contactos.findByEstudianteId(...) -> si existe se ACTUALIZA, si no se crea
+        // (upsert)
+        // Validar tutorLegal/telefono y Parseo.fechaOpcional(r.fechaAutorizacion(), ...)
+        // Guardar y devolver el mapper (nunca debe quedar una segunda ficha)
+        // throw new PersistenciaPendienteException("guardarContacto");
+        if (r == null) {
+            throw new InvalidInputException("Cuerpo obligatorio");
+        }
+        Estudiante estudiante =
+                estudiantes
+                        .findById(estudianteId)
+                        .orElseThrow(
+                                () -> new ResourceNotFoundException("Estudiante " + estudianteId + " no existe"));
+        String tutor = Parseo.texto(r.tutorLegal(), "tutorLegal");
+        String telefono = Parseo.texto(r.telefono(), "telefono");
+        validarLongitud(tutor, 150, "tutorLegal");
+        validarLongitud(telefono, 20, "telefono");
+        if (r.autorizado() == null) {
+            throw new InvalidInputException("autorizado es obligatorio");
+        }
+        String email = r.email() == null || r.email().isBlank() ? null : validarEmail(r.email());
+        LocalDate fechaAutorizacion = Parseo.fechaOpcional(r.fechaAutorizacion(), "fechaAutorizacion");
+        // La restricción UNIQUE de estudiante_id es la garantía final de una sola ficha por alumno.
+        ContactoEstudiante c =
+                contactos
+                        .findByEstudianteId(estudianteId)
+                        .orElseGet(
+                                () -> {
+                                    ContactoEstudiante nuevo = new ContactoEstudiante();
+                                    nuevo.setEstudiante(estudiante);
+                                    return nuevo;
+                                });
+        c.setTutorLegal(tutor);
+        c.setTelefono(telefono);
+        c.setEmail(email);
+        c.setAutorizado(r.autorizado());
+        c.setFechaAutorizacion(fechaAutorizacion);
+        return PersonasMapper.toResponse(contactos.save(c));
     }
-    return email;
-  }
+
+    // Anotación @Transactional: Delimita el método dentro de una transacción.
+    @Transactional(readOnly = true)
+    // Consulta un recurso o relación persistida y la transforma a respuesta.
+    public ContactoResponse contacto(Long estudianteId) {
+        // Se distinguen los dos casos de ausencia para devolver un mensaje 404 comprensible.
+        if (!estudiantes.existsById(estudianteId)) {
+            throw new ResourceNotFoundException("Estudiante " + estudianteId + " no existe");
+        }
+        return contactos
+                .findByEstudianteId(estudianteId)
+                .map(PersonasMapper::toResponse)
+                .orElseThrow(
+                        () ->
+                                new ResourceNotFoundException("El estudiante " + estudianteId + " no tiene ficha"));
+    }
+
+    // Aplica una regla de validación y falla si no se cumple.
+    private void validarLongitud(String valor, int maximo, String campo) {
+        if (valor.length() > maximo) {
+            throw new InvalidInputException(campo + " no puede superar " + maximo + " caracteres");
+        }
+    }
+
+    // Aplica una regla de validación y falla si no se cumple.
+    private String validarEmail(String valor) {
+        String email = Parseo.texto(valor, "email");
+        validarLongitud(email, 254, "email");
+        int arroba = email.indexOf('@');
+        if (arroba <= 0 || arroba != email.lastIndexOf('@') || arroba == email.length() - 1) {
+            throw new InvalidInputException("email no es válido");
+        }
+        return email;
+    }
 }

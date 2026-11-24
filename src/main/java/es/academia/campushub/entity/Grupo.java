@@ -10,28 +10,44 @@ import lombok.Setter;
  * docente tutor.
  */
 
+// Anotación @Entity: Marca la clase como entidad persistente JPA.
 @Entity
+// Anotación @Table: Configura la tabla y sus restricciones o índices.
 @Table(name = "grupo", indexes = @Index(name = "idx_grupo_tutor", columnList = "tutor_docente_id"))
+// Anotación @Getter: Lombok genera los getters.
 @Getter
+// Anotación @Setter: Lombok genera los setters.
 @Setter
+// Anotación @NoArgsConstructor: Lombok genera constructor vacío requerido por JPA.
 @NoArgsConstructor
+// Declara entidad JPA Grupo y su responsabilidad en la aplicación.
 public class Grupo {
-  @Id
-  @GeneratedValue(strategy = GenerationType.IDENTITY)
-  private Long id;
+    // Anotación @Id: Marca la clave primaria persistente.
+    @Id
+    // Anotación @GeneratedValue: Define cómo se genera el identificador.
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    // Campo id: Identificador generado que sirve de clave primaria.
+    private Long id;
 
-  // TODO(A): nombre y nivel obligatorios con longitud máxima.
-  //   ¿Debe ser único el nombre del grupo? Decidid y justificadlo (la rúbrica no lo exige).
-  // resulto:
-  @Column(nullable = false, length = 50)
-  private String nombre;
+    // TODO(A): nombre y nivel obligatorios con longitud máxima.
+    //   ¿Debe ser único el nombre del grupo? Decidid y justificadlo (la rúbrica no lo exige).
+    // resulto:
+    // Anotación @Column: Configura la columna y sus restricciones.
+    @Column(nullable = false, length = 50)
+    // Campo nombre: Nombre visible del elemento.
+    private String nombre;
 
-  @Column(nullable = false, length = 50)
-  private String nivel;
+    // Anotación @Column: Configura la columna y sus restricciones.
+    @Column(nullable = false, length = 50)
+    // Campo nivel: Dato o dependencia que esta clase mantiene para ejecutar su responsabilidad.
+    private String nivel;
 
-  // TODO(A): decidid si el tutor es obligatorio (la rúbrica dice que cada grupo "dispone de"
-  // docente tutor).
-  @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "tutor_docente_id", nullable = false)
-  private Docente tutor;
+    // TODO(A): decidid si el tutor es obligatorio (la rúbrica dice que cada grupo "dispone de"
+    // docente tutor).
+    // Anotación @ManyToOne: Define una relación donde muchas filas apuntan a una entidad.
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    // Anotación @JoinColumn: Indica la columna de clave foránea.
+    @JoinColumn(name = "tutor_docente_id", nullable = false)
+    // Campo tutor: Docente que tutoriza el grupo.
+    private Docente tutor;
 }

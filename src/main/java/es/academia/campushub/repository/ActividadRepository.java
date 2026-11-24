@@ -9,15 +9,18 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+// Declara repositorio Spring Data ActividadRepository y su responsabilidad en la aplicación.
 public interface ActividadRepository extends JpaRepository<Actividad, Long> {
-  /**
-   * Carga la actividad BLOQUEANDO su fila (SELECT ... FOR UPDATE) hasta que acabe la transacción.
-   * Sirve para que dos inscripciones simultáneas no superen el aforo. Solo funciona dentro de un
-   * método @Transactional.
-   */
-  @Lock(LockModeType.PESSIMISTIC_WRITE)
-  @Query("select a from Actividad a where a.id = :id")
-  Optional<Actividad> findByIdForUpdate(@Param("id") Long id);
+    /**
+     * Carga la actividad BLOQUEANDO su fila (SELECT ... FOR UPDATE) hasta que acabe la transacción.
+     * Sirve para que dos inscripciones simultáneas no superen el aforo. Solo funciona dentro de un
+     * método @Transactional.
+     */
+    // Anotación @Lock: Aplica el modo de bloqueo configurado a la consulta.
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    // Anotación @Query: Define una consulta JPQL explícita.
+    @Query("select a from Actividad a where a.id = :id")
+    Optional<Actividad> findByIdForUpdate(@Param("id") Long id);
 
-  List<Actividad> findByEtiquetasId(Long etiquetaId);
+    List<Actividad> findByEtiquetasId(Long etiquetaId);
 }

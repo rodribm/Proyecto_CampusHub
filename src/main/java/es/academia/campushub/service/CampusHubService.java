@@ -8,6 +8,7 @@ import java.util.List;
  * acoplar HTTP a las implementaciones concretas.
  */
 
+// Contrato de casos de uso que invoca la capa web.
 public interface CampusHubService {
   GrupoResponse crearGrupo(CreateGrupoRequest request);
 

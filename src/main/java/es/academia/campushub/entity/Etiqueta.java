@@ -10,20 +10,31 @@ import lombok.Setter;
  * único en PostgreSQL.
  */
 
+// Anotación @Entity: Marca la clase como entidad persistente JPA.
 @Entity
+// Anotación @Table: Configura la tabla y sus restricciones o índices.
 @Table(
-    name = "etiqueta",
-    uniqueConstraints = @UniqueConstraint(name = "uk_etiqueta_nombre", columnNames = "nombre"))
+        name = "etiqueta",
+        uniqueConstraints = @UniqueConstraint(name = "uk_etiqueta_nombre", columnNames = "nombre"))
+// Anotación @Getter: Lombok genera los getters.
 @Getter
+// Anotación @Setter: Lombok genera los setters.
 @Setter
+// Anotación @NoArgsConstructor: Lombok genera constructor vacío requerido por JPA.
 @NoArgsConstructor
+// Declara entidad JPA Etiqueta y su responsabilidad en la aplicación.
 public class Etiqueta {
-  @Id
-  @GeneratedValue(strategy = GenerationType.IDENTITY)
-  private Long id;
+    // Anotación @Id: Marca la clave primaria persistente.
+    @Id
+    // Anotación @GeneratedValue: Define cómo se genera el identificador.
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    // Campo id: Identificador generado que sirve de clave primaria.
+    private Long id;
 
-  @Column(nullable = false, length = 50)
-  private String nombre;
+    // Anotación @Column: Configura la columna y sus restricciones.
+    @Column(nullable = false, length = 50)
+    // Campo nombre: Nombre visible del elemento.
+    private String nombre;
 }
 
 // Restricción de unicidad y longitud (RF10): Hemos aplicado @Column(nullable = false, unique =
