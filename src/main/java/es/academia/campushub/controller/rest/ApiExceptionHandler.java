@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 public class ApiExceptionHandler {
     // Anotación @ExceptionHandler: Indica qué excepción procesa este método.
     @ExceptionHandler(PersistenciaPendienteException.class)
+
     // Compatibilidad con los stubs del proyecto inicial; no es una respuesta esperada en el flujo final.
     // Implementa la operación descrita por su nombre y devuelve su resultado.
     public ResponseEntity<Map<String, Object>> pending(PersistenciaPendienteException ex) {
